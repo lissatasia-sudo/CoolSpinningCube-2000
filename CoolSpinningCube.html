@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Достижения с просмотром и RGB рамкой</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin-top: 50px;
+      background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+    }
+
+    #square {
+      width: 150px;
+      height: 150px;
+      border: 5px solid #2e86de;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.2);
+      margin: 0 auto;
+      transform-origin: center;
+      background-size: cover;
+      background-position: center;
+      background-color: #ffffff;
+    }
+
+    #counter {
+      font-size: 24px;
+      margin-top: 20px;
+      color: #2d3436;
+    }
+
+    #speedBtn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      background-color: #00b894;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    #speedBtn:hover {
+      background-color: #019875;
+    }
+
+    #upload {
+      margin-top: 20px;
+    }
+
+    #achievementContainer {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1000;
+    }
+
+    .achievement {
+      background-color: #333;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+      opacity: 0;
+      transition: opacity 0.5s ease-in-out;
+    }
+
+    #viewAchievementsBtn {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      background-color: #0984e3;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      z-index: 1001;
+    }
+
+    #achievementList {
+      position: fixed;
+      top: 50px;
+      left: 10px;
+      background-color: #fff;
+      border: 1px solid #ccc;
+      padding: 10px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      max-height: 300px;
+      overflow-y: auto;
+      display: none;
+      text-align: left;
+      z-index: 1001;
+    }
+
+    @keyframes rgbBorder {
+      0% { border-color: red; }
+      33% { border-color: lime; }
+      66% { border-color: blue; }
+      100% { border-color: red; }
+    }
+
+    .rgb-border {
+      animation: rgbBorder 2s infinite;
+    }
+  
+@keyframes gradientBG {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+</style>
+</head>
+<body>
+  <button id="viewAchievementsBtn">View Achievements</button>
+  <div id="achievementList"></div>
+  <div id="square"></div>
+  <div id="counter">Rotations: 0</div>
+  <button id="speedBtn">Increase Rotation Speed</button>
+  <div id="upload">
+    <input type="file" id="imageInput" accept="image/*">
+  </div>
+  <div id="achievementContainer"></div>
+  <audio id="achievementSound">
+    <source src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" type="audio/ogg">
+  </audio>
+
+  <script>
+    const square = document.getElementById('square');
+    const counter = document.getElementById('counter');
+    const speedBtn = document.getElementById('speedBtn');
+    const imageInput = document.getElementById('imageInput');
+    const achievementContainer = document.getElementById('achievementContainer');
+    const achievementSound = document.getElementById('achievementSound');
+    const viewAchievementsBtn = document.getElementById('viewAchievementsBtn');
+    const achievementList = document.getElementById('achievementList');
+
+    let rotation = 0;
+    let quarterTurns = 0;
+    let speed = 0.5;
+    let lastCounted = 0;
+    let unlocked = new Set();
+    let unlockedList = [];
+
+    function showAchievement(text) {
+      const div = document.createElement('div');
+      div.className = 'achievement';
+      div.textContent = `Achievement Unlocked: ${text}`;
+      achievementContainer.appendChild(div);
+      achievementSound.play();
+      setTimeout(() => {
+        div.style.opacity = 1;
+      }, 100);
+      setTimeout(() => {
+        div.style.opacity = 0;
+        setTimeout(() => div.remove(), 1000);
+      }, 3000);
+    }
+
+    function generateAchievements() {
+      const achievements = {};
+      for (let i = 1; i <= 100; i++) {
+        let turns = i * 150;
+        achievements[turns] = `Stage ${i}: ${turns} rotations!`;
+      }
+      return achievements;
+    }
+
+    const milestones = generateAchievements();
+
+    function checkAchievements(count) {
+      for (const key in milestones) {
+        const num = parseInt(key);
+        if (count >= num && !unlocked.has(num)) {
+          unlocked.add(num);
+          unlockedList.push(milestones[num]);
+          showAchievement(milestones[num]);
+          updateAchievementList();
+          if (unlocked.size >= 10) {
+            square.classList.add('rgb-border');
+          }
+        }
+      }
+    }
+
+    function updateAchievementList() {
+      achievementList.innerHTML = '<strong>Unlocked Achievements:</strong><br>' + unlockedList.map(a => `• ${a}`).join('<br>');
+    }
+
+    viewAchievementsBtn.addEventListener('click', () => {
+      achievementList.style.display = achievementList.style.display === 'none' ? 'block' : 'none';
+    });
+
+    function animate() {
+      rotation += speed;
+      square.style.transform = `rotate(${rotation}deg)`;
+
+      let currentQuarter = Math.floor(rotation / 90);
+      if (currentQuarter > lastCounted) {
+        quarterTurns += currentQuarter - lastCounted;
+        lastCounted = currentQuarter;
+        counter.textContent = `Rotations: ${quarterTurns}`;
+        checkAchievements(quarterTurns);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    speedBtn.addEventListener('click', () => {
+      speed += 0.5;
+    });
+
+    imageInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          square.style.backgroundImage = `url('${e.target.result}')`;
+        }
+        reader.readAsDataURL(file);
+      }
+    });
+
+    animate();
+  </script>
+<audio autoplay loop><source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7b6c6c6b2e.mp3?filename=steam-achievement-110277.mp3" type="audio/mpeg"></audio>
+<audio autoplay loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7b6c6c6b2e.mp3?filename=steam-achievement-110277.mp3" type="audio/mpeg">
+  Your browser does not support audio.
+</audio>
+</body>
+</html>
